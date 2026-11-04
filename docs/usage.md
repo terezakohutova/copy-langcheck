@@ -165,42 +165,53 @@ python textcheck.py --channel google-rsa --lang cs ads.txt              # fields
 python textcheck.py --channel google-rsa --lang en --field headline headlines.txt   # every line is a headline
 python textcheck.py --channel ebay --lang de listing.txt               # first non-empty line is the title
 python textcheck.py --channel instagram --lang sk --text "Caption #tag"
-cat page.html | python textcheck.py --channel generic --lang pl -
+cat page.html | python textcheck.py --channel generic --lang pl --html -
 ```
 
 - **Channels:** `generic`, `ebay`, `google-rsa`, `instagram`, `meta-ads`.
 - **Language:** a BCP 47 tag; only the primary language matters here (`de-AT` is
-  `de`). Quotes are checked for `cs`, `sk`, `de` (opening U+201E, closing U+201C)
-  and `pl` (opening U+201E, closing U+201D); `en` is not checked for quotes.
-- **Fields:** a line `Field: text` is that field: `Title`, `Subtitle`, `Headline`,
-  `Description`, `Path`, `Caption`, or the RSA shorthand `H1:` to `H15:`, `D1:` to
-  `D4:`, `P1:`, `P2:`. `--field` makes every non-empty line that field. On `ebay` an
-  unlabelled first line is the title; on `instagram` the whole text is the caption.
-  A field the channel has no sourced limit for is UNKNOWN.
-- **Length** is counted in characters after Unicode NFC normalisation. On
-  `google-rsa` a double-width character (Chinese, Japanese, Korean) counts as 2, as
-  Google Ads counts it.
-- **HTML** files (`.html`, `.htm`): tags are ignored for every check, so markup never
-  creates a double space or a placeholder.
+  `de`). Double quotes are checked for `cs`, `sk`, `de` (opening U+201E, closing
+  U+201C) and `pl` (opening U+201E, closing U+201D), paired across line breaks, so a
+  quotation may wrap but must close. `en` and single quotes are not checked.
+- **Fields on `google-rsa`:** `Headline:`, `Description:`, `Path:` (with or without
+  a number, `Headline 1:`), or the shorthand `H1:` to `H15:`, `D1:` to `D4:`, `P1:`,
+  `P2:`; `Title:` counts as a headline. A number out of that range, or a non-empty
+  line that is not a field, is UNKNOWN, so nothing goes unmeasured.
+- **Fields on `ebay`:** `Title:` (or `Headline:`) and `Subtitle:`. Without a label,
+  the first non-empty line is the title. Other lines, also `Description: ...`, are
+  the listing body and have no limit.
+- **`instagram`:** the whole text is the caption, labels or not.
+- `--field` makes every non-empty line that field, mapped the same way (`--field
+  title` on `google-rsa` is a headline). Other channels read no labels.
+- **Length** is counted in Unicode code points after NFC normalisation; an emoji
+  made of several code points counts as several. On `google-rsa` a double-width
+  character (Chinese, Japanese, Korean) counts as 2, as Google Ads counts it.
+- **HTML** (`.html` and `.htm` files, or anything with `--html`): tags, also over
+  several lines, comments, `script` and `style` are not copy. Entities are read as
+  their character, so `&mdash;` is an em dash and `&quot;` a straight quote. Lengths
+  and hashtag counts use the visible text. Columns point into the source.
+- **Markdown:** inline and reference links, reference definitions, footnotes
+  (`[^1]`) and task boxes (`- [ ]`) are not placeholders. Code blocks and tables are
+  read as text, so their quotes and padding can be reported.
 
 | Check | Level |
 |---|---|
-| em dash U+2014, horizontal bar U+2015, `--` used as a dash (not `--flag`, `<!--`, `-->`) | FAIL |
+| em dash U+2014, horizontal bar U+2015, `--` used as a dash, also `word--word` (not `---`, `<!--`, `-->` or a `--flag` after a space) | FAIL |
 | en dash U+2013, figure dash U+2012 (fine in ranges, a matter of style elsewhere) | WARN, FAIL with `--strict-dashes` |
-| `[...]` not followed by `(`, `[` or `:` (so Markdown links pass), `{{...}}`, `TODO`, `TBD`, `FIXME`, `XXX`, lorem ipsum | FAIL |
-| two or more spaces between words (indentation is fine) | FAIL |
-| straight quote, or a quote that is not the language's style | FAIL |
-| longer than the channel's sourced limit, too many hashtags or @ tags | FAIL |
-| exclamation mark in an eBay title | WARN |
-| `meta-ads` length, a labelled field without a limit, no field found, empty text | UNKNOWN |
+| `[...]` that is not Markdown (see above), `{{...}}`, `TODO`, `TBD`, `FIXME`, `XXX`, lorem ipsum | FAIL |
+| two or more spaces inside a line, also after a full stop (indentation is fine) | FAIL |
+| straight double quote, a quote that is not the language's style, an opening quote never closed | FAIL |
+| longer than the channel's sourced limit, more than 30 hashtags or 20 @ tags on Instagram | FAIL |
+| exclamation mark in an eBay title (a style warning, not an eBay rule) | WARN |
+| `meta-ads` length, an RSA line that is not a field or out of range, no field found, empty text | UNKNOWN |
 
 Exit codes: 0 PASS, 1 FAIL, 2 bad input (unsupported language, file not found, not
 UTF-8, nothing given), 3 UNKNOWN. As in `langcheck.py`, 3 wins over 1 and the
 findings are still listed. WARN never changes the result. `--json` gives the same as
-a JSON report.
+a JSON report. Copy that starts with `--` goes in as `--text=--copy`.
 
 What it does not do: spelling and grammar (that is `langcheck.py`), tone, truth,
-brand words, phrase lists, non-breaking spaces.
+brand words, phrase lists, non-breaking spaces, single quotes.
 
 ## CI of this repository
 

@@ -1,4 +1,4 @@
-"""textcheck.py: dashes, placeholders, double spaces, quotes, sourced channel limits, exit codes.
+"""textcheck.py: dashes, placeholders, double spaces, quotes, HTML, sourced channel limits, exit codes.
 
 Dash and quote characters are built with chr() so the test file itself stays plain ASCII
 around them and no editor substitutes them.
@@ -15,10 +15,15 @@ import textcheck
 
 EM, EN, FIG, BAR = chr(0x2014), chr(0x2013), chr(0x2012), chr(0x2015)
 LOW, HL, HR = chr(0x201E), chr(0x201C), chr(0x201D)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def checks(findings, level=None):
     return [(f.level, f.check) for f in findings if level is None or f.level == level]
+
+
+def gen(text, channel='generic', lang='en', **kw):
+    return textcheck.check_text(text, 's', channel, lang, **kw)
 
 
 def run(argv, stdin=''):
@@ -35,41 +40,53 @@ def run(argv, stdin=''):
 
 class DashTest(unittest.TestCase):
     def test_em_dash_and_bar_fail(self):
-        f = textcheck.check_text(f'One {EM} two {BAR} three', 's', 'generic', 'en')
+        f = gen(f'One {EM} two {BAR} three')
         self.assertEqual(checks(f), [('FAIL', 'dash'), ('FAIL', 'dash')])
         self.assertEqual([x.col for x in f], [5, 11])
 
     def test_en_dash_warns_unless_strict(self):
         text = f'Open 10{EN}12 and 3{FIG}4'
-        self.assertEqual(checks(textcheck.check_text(text, 's', 'generic', 'cs')), [('WARN', 'dash')] * 2)
-        strict = textcheck.check_text(text, 's', 'generic', 'cs', strict_dashes=True)
-        self.assertEqual(checks(strict), [('FAIL', 'dash')] * 2)
+        self.assertEqual(checks(gen(text, lang='cs')), [('WARN', 'dash')] * 2)
+        self.assertEqual(checks(gen(text, lang='cs', strict_dashes=True)), [('FAIL', 'dash')] * 2)
 
     def test_double_hyphen_is_a_dash_but_not_a_flag_or_comment(self):
-        self.assertEqual(checks(textcheck.check_text('Fast -- and cheap', 's', 'generic', 'en')), [('FAIL', 'dash')])
-        self.assertEqual(textcheck.check_text('Run it with --verbose', 's', 'generic', 'en'), [])
+        self.assertEqual(checks(gen('Fast -- and cheap')), [('FAIL', 'dash')])
+        self.assertEqual(gen('Run it with --verbose'), [])
+        self.assertEqual(gen('---'), [])
         self.assertEqual(textcheck.check_text('<!-- note --> Text', 's.html', 'generic', 'en', html=True), [])
+
+    def test_double_hyphen_between_words(self):
+        for text in ('Fast--and cheap', 'Fast-- and cheap'):
+            with self.subTest(text=text):
+                self.assertEqual(checks(gen(text)), [('FAIL', 'dash')])
 
 
 class PlaceholderTest(unittest.TestCase):
     def test_placeholders(self):
         for text in ('Save [X] %', 'Hi {{name}}', 'TODO price', 'Call XXX', 'TBD', 'Lorem ipsum dolor'):
             with self.subTest(text=text):
-                self.assertEqual(checks(textcheck.check_text(text, 's', 'generic', 'en')), [('FAIL', 'placeholder')])
+                self.assertEqual(checks(gen(text)), [('FAIL', 'placeholder')])
 
-    def test_markdown_link_is_not_a_placeholder(self):
-        self.assertEqual(textcheck.check_text('See [our shop](https://example.com)', 's', 'generic', 'en'), [])
+    def test_markdown_brackets_are_not_placeholders(self):
+        text = ('See [our shop](https://example.com), [docs][ref] and [docs][].\n'
+                '[ref]: https://example.com\nA note[^1]\n- [ ] open\n- [x] done\n1. [ ] first')
+        self.assertEqual(gen(text), [])
+
+    def test_bracket_before_a_colon_mid_line_is_a_placeholder(self):
+        self.assertEqual(checks(gen('Price [AMOUNT]: 100')), [('FAIL', 'placeholder')])
 
 
 class SpaceTest(unittest.TestCase):
     def test_double_space_inside_a_line(self):
-        f = textcheck.check_text('Two  spaces', 's', 'generic', 'en')
+        f = gen('Two  spaces')
         self.assertEqual((checks(f), f[0].col), ([('FAIL', 'double space')], 4))
 
     def test_indent_and_html_tags_do_not_count(self):
-        self.assertEqual(textcheck.check_text('    indented line', 's', 'generic', 'en'), [])
+        self.assertEqual(gen('    indented line'), [])
         self.assertEqual(textcheck.check_text('<p>One <b>two</b></p>', 's.html', 'generic', 'en', html=True), [])
         f = textcheck.check_text('<p>One  <b>two</b></p>', 's.html', 'generic', 'en', html=True)
+        self.assertEqual((checks(f), f[0].col), ([('FAIL', 'double space')], 7))
+        f = textcheck.check_text('<p>One <b> two</b></p>', 's.html', 'generic', 'en', html=True)
         self.assertEqual(checks(f), [('FAIL', 'double space')])
 
 
@@ -77,61 +94,106 @@ class QuoteTest(unittest.TestCase):
     def test_czech_slovak_german_style(self):
         for lang in ('cs', 'sk', 'de'):
             with self.subTest(lang=lang):
-                self.assertEqual(textcheck.check_text(f'Say {LOW}yes{HL} now', 's', 'generic', lang), [])
-                bad = textcheck.check_text(f'Say "yes" or {HL}no{HR}', 's', 'generic', lang)
+                self.assertEqual(gen(f'Say {LOW}yes{HL} now', lang=lang), [])
+                bad = gen(f'Say "yes" or {HL}no{HR}', lang=lang)
                 self.assertEqual(checks(bad), [('FAIL', 'quotes')] * 4)
 
+    def test_quotation_may_wrap_but_must_close(self):
+        self.assertEqual(gen(f'She said {LOW}yes,\nof course{HL}.', lang='cs'), [])
+        f = gen(f'She said {LOW}yes.', lang='cs')
+        self.assertEqual((checks(f), f[0].col), ([('FAIL', 'quotes')], 10))
+
     def test_polish_closes_with_right_quote(self):
-        self.assertEqual(textcheck.check_text(f'{LOW}tak{HR}', 's', 'generic', 'pl'), [])
-        self.assertEqual(checks(textcheck.check_text(f'{LOW}tak{HL}', 's', 'generic', 'pl')), [('FAIL', 'quotes')])
+        self.assertEqual(gen(f'{LOW}tak{HR}', lang='pl'), [])
+        f = gen(f'{LOW}tak{HL}', lang='pl')
+        self.assertEqual([x.message.split(';')[0] for x in f],
+                         ['quote U+201C does not belong to the pl style', 'opening quote U+201E is never closed'])
 
     def test_english_quotes_not_checked(self):
-        self.assertEqual(textcheck.check_text('Say "yes"', 's', 'generic', 'en'), [])
+        self.assertEqual(gen('Say "yes"'), [])
+
+
+class HtmlTest(unittest.TestCase):
+    def html(self, page, channel='generic', lang='cs'):
+        return textcheck.check_text(page, 's.html', channel, lang, html=True)
+
+    def test_multiline_tag_script_style_comment_are_not_copy(self):
+        page = ('<a\n  href="/x" class="b">Shop</a>\n<script>var a = "x"; // TODO</script>\n'
+                '<style>p{font:"Arial"}</style><!-- [draft]\n -->\n<p>Hotovo</p>')
+        self.assertEqual(self.html(page), [])
+
+    def test_entities_are_read_as_characters(self):
+        f = self.html('<p>One &mdash; two &#8212; &quot;three&quot;</p>')
+        self.assertEqual(checks(f), [('FAIL', 'dash'), ('FAIL', 'dash'), ('FAIL', 'quotes'), ('FAIL', 'quotes')])
+        self.assertEqual([x.col for x in f][:2], [8, 20])
+
+    def test_tags_do_not_count_toward_length_or_hashtags(self):
+        page = '<p style="color:#fff"><a href="#top">' + 'x' * 2200 + '</a></p>'
+        self.assertEqual(self.html(page, 'instagram', 'en'), [])
+
+    def test_html_flag_for_stdin(self):
+        code, out, _ = run(['--channel', 'generic', '--lang', 'cs', '--html', '-'],
+                           stdin=f'<p class="x">Řekla {LOW}ano{HL}</p>')
+        self.assertEqual(code, 0, out)
 
 
 class LimitTest(unittest.TestCase):
     def test_rsa_fields_by_label_and_shorthand(self):
         text = 'H1: ' + 'a' * 30 + '\nH2: ' + 'a' * 31 + '\nD1: ' + 'b' * 91 + '\nPath: ' + 'c' * 16
-        f = textcheck.check_text(text, 's', 'google-rsa', 'en')
+        f = gen(text, 'google-rsa')
         self.assertEqual(checks(f), [('FAIL', 'length (headline)'), ('FAIL', 'length (description)'),
                                      ('FAIL', 'length (path)')])
         self.assertEqual([x.line for x in f], [2, 3, 4])
         self.assertIn('support.google.com', f[0].message)
 
+    def test_rsa_long_label_forms(self):
+        f = gen('Headline 1: ' + 'a' * 31 + '\nDescription 2: ok\nPath 1: ok', 'google-rsa')
+        self.assertEqual(checks(f), [('FAIL', 'length (headline)')])
+
     def test_rsa_field_option_and_double_width(self):
-        self.assertEqual(textcheck.check_text('Short one\nAnother', 's', 'google-rsa', 'en', field='headline'), [])
+        self.assertEqual(gen('Short one\nAnother', 'google-rsa', field='headline'), [])
         wide = chr(0x65E5) * 16  # 16 double-width characters count as 32
-        self.assertEqual(checks(textcheck.check_text(wide, 's', 'google-rsa', 'en', field='headline')),
-                         [('FAIL', 'length (headline)')])
+        self.assertEqual(checks(gen(wide, 'google-rsa', field='headline')), [('FAIL', 'length (headline)')])
 
     def test_rsa_without_fields_is_unknown(self):
-        self.assertEqual(checks(textcheck.check_text('Just copy', 's', 'google-rsa', 'en')), [('UNKNOWN', 'length')])
+        self.assertEqual(checks(gen('Just copy', 'google-rsa')), [('UNKNOWN', 'field'), ('UNKNOWN', 'length')])
+
+    def test_rsa_unlabelled_or_out_of_range_line_is_never_a_silent_pass(self):
+        self.assertEqual(checks(gen('H1: ok\nSome line ' + 'x' * 40, 'google-rsa')), [('UNKNOWN', 'field')])
+        f = gen('H16: ok\nD5: ok\nP3: ok', 'google-rsa')
+        self.assertEqual(checks(f), [('UNKNOWN', 'field')] * 3 + [('UNKNOWN', 'length')])
 
     def test_ebay_first_line_is_the_title(self):
-        f = textcheck.check_text('t' * 81 + '\nBody text that can be long', 's', 'ebay', 'en')
-        self.assertEqual(checks(f), [('FAIL', 'length (title)')])
-        f = textcheck.check_text('Title: Great vase!\nSubtitle: ' + 's' * 56, 's', 'ebay', 'en')
+        self.assertEqual(checks(gen('t' * 81 + '\nBody text that can be long', 'ebay')), [('FAIL', 'length (title)')])
+        f = gen('Title: Great vase!\nSubtitle: ' + 's' * 56, 'ebay')
         self.assertEqual(checks(f), [('WARN', 'exclamation mark'), ('FAIL', 'length (subtitle)')])
 
-    def test_field_without_limit_is_unknown(self):
-        f = textcheck.check_text('Title: ok\nPath: shop', 's', 'ebay', 'en')
-        self.assertEqual(checks(f), [('UNKNOWN', 'length')])
+    def test_labels_of_other_channels_are_plain_copy(self):
+        text = 'Vintage vase\nDescription: ' + 'Lovely vase. ' * 20 + '\nPath: shop'
+        self.assertEqual(gen(text, 'ebay'), [])
+
+    def test_field_option_maps_like_labels(self):
+        self.assertEqual(checks(gen('h' * 81, 'ebay', field='headline')), [('FAIL', 'length (title)')])
+        self.assertEqual(checks(gen('h' * 31, 'google-rsa', field='title')), [('FAIL', 'length (headline)')])
 
     def test_instagram_caption_hashtags_mentions(self):
-        self.assertEqual(textcheck.check_text('Nice #tag @someone', 's', 'instagram', 'en'), [])
-        self.assertEqual(checks(textcheck.check_text('x' * 2201, 's', 'instagram', 'en')),
-                         [('FAIL', 'length (caption)')])
+        self.assertEqual(gen('Nice #tag @someone', 'instagram'), [])
+        self.assertEqual(checks(gen('x' * 2201, 'instagram')), [('FAIL', 'length (caption)')])
         tags = ' '.join(f'#t{i}' for i in range(31))
-        self.assertEqual(checks(textcheck.check_text(tags, 's', 'instagram', 'en')), [('FAIL', 'hashtags')])
+        self.assertEqual(checks(gen(tags, 'instagram')), [('FAIL', 'hashtags')])
         ats = ' '.join(f'@u{i}' for i in range(21))
-        self.assertEqual(checks(textcheck.check_text(ats, 's', 'instagram', 'en')), [('FAIL', '@ tags')])
-        self.assertEqual(textcheck.check_text('mail me at a@b.cz', 's', 'instagram', 'en'), [])
+        self.assertEqual(checks(gen(ats, 'instagram')), [('FAIL', '@ tags')])
+        self.assertEqual(gen('mail me at a@b.cz', 'instagram'), [])
+
+    def test_instagram_label_does_not_shorten_the_caption(self):
+        self.assertEqual(checks(gen('Caption: first line\n' + 'x' * 2300, 'instagram')),
+                         [('FAIL', 'length (caption)')])
 
     def test_meta_ads_length_is_unknown(self):
-        self.assertEqual(checks(textcheck.check_text('Ad text', 's', 'meta-ads', 'en')), [('UNKNOWN', 'length')])
+        self.assertEqual(checks(gen('Ad text', 'meta-ads')), [('UNKNOWN', 'length')])
 
     def test_generic_has_no_limits(self):
-        self.assertEqual(textcheck.check_text('Title: ' + 'x' * 500, 's', 'generic', 'en'), [])
+        self.assertEqual(gen('Title: ' + 'x' * 500), [])
 
 
 class CliTest(unittest.TestCase):
@@ -168,9 +230,8 @@ class CliTest(unittest.TestCase):
         self.assertEqual((rep['status'], rep['findings'][0]['line']), ('FAIL', 2))
 
     def test_bundled_example_output_is_current(self):
-        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.addCleanup(os.chdir, os.getcwd())
-        os.chdir(root)
+        os.chdir(ROOT)
         code, out, _ = run(['--channel', 'google-rsa', '--lang', 'cs', 'examples/rsa-cs.txt'])
         with open(os.path.join('examples', 'output', 'rsa-cs.txt.txt'), encoding='utf-8') as fh:
             captured = [x for x in fh.read().splitlines() if not x.startswith(('#', '$', '(exit'))]

@@ -133,7 +133,7 @@ against a real LanguageTool container and checks the exact exit codes.
 ## Mechanical check: textcheck.py
 
 A spellchecker does not report a stray em dash, a forgotten `[placeholder]`, two
-spaces, straight quotes in Czech or a headline one character too long for the ad
+spaces, straight double quotes in Czech or a headline one character too long for the ad
 platform. [`textcheck.py`](textcheck.py) does, the same way every time. Standard
 library only, no network.
 

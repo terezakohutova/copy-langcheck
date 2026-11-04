@@ -7,11 +7,12 @@ A second, mechanical check next to the spelling and grammar gate. `langcheck.py`
 ### Added
 
 - **`textcheck.py`**: dashes, placeholders, double spaces, quotes and channel character limits, with the result PASS, FAIL or UNKNOWN. Standard library only, read-only, no network.
-  - Em dash, horizontal bar and `--` used as a dash fail; en dash and figure dash warn (`--strict-dashes` makes them fail).
-  - Placeholders: `[...]` outside a Markdown link, `{{...}}`, `TODO`, `TBD`, `FIXME`, `XXX`, lorem ipsum.
-  - Two or more spaces inside a line (in HTML after the tags are removed).
-  - Double quotes for `cs`, `sk`, `de` (low opening, high closing) and `pl` (low opening, right closing); English quotes are not checked.
-  - Channel limits, each from the platform's own documentation: Google Ads responsive search ads (headline 30, description 90, path 15, double-width characters count 2), eBay (title 80, subtitle 55), Instagram (caption 2,200 characters, 30 hashtags, 20 @ tags). Meta ads publish no hard limit we could source, so their length is UNKNOWN.
+  - Em dash, horizontal bar and `--` used as a dash (also `word--word`) fail; en dash and figure dash warn (`--strict-dashes` makes them fail).
+  - Placeholders: `[...]` that is not Markdown (links, references, footnotes, task boxes), `{{...}}`, `TODO`, `TBD`, `FIXME`, `XXX`, lorem ipsum.
+  - Two or more spaces inside a line.
+  - HTML (`.html`, `.htm` or `--html`): tags, comments, `script` and `style` are skipped and entities are read as characters, with columns kept.
+  - Double quotes for `cs`, `sk`, `de` (low opening, high closing) and `pl` (low opening, right closing), paired across line breaks; English quotes are not checked.
+  - Channel limits, each from the platform's own documentation: Google Ads responsive search ads (headline 30, description 90, path 15, double-width characters count 2), eBay (title 80, subtitle 55), Instagram (caption 2,200 characters, 30 hashtags, 20 @ tags). Meta ads publish no hard limit we could source, so their length is UNKNOWN. On `google-rsa` a line that is not a field is UNKNOWN, so nothing goes unmeasured.
   - Exit codes as in `langcheck.py`: 0 PASS, 1 FAIL, 2 bad input, 3 UNKNOWN, and 3 wins over 1.
 - `examples/rsa-cs.txt` with its captured output; a test keeps the capture current.
 
