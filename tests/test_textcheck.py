@@ -55,6 +55,12 @@ class DashTest(unittest.TestCase):
         self.assertEqual(gen('---'), [])
         self.assertEqual(textcheck.check_text('<!-- note --> Text', 's.html', 'generic', 'en', html=True), [])
 
+    def test_double_hyphen_in_urls_code_and_quoted_flags_is_not_a_dash(self):
+        for text in ('See https://example.com/a--b?x=--y', 'www.example.com/a--b', 'Run `make --quiet` now',
+                     'Use (--quiet) or "--dry-run" or \'--force\''):
+            with self.subTest(text=text):
+                self.assertEqual(gen(text), [])
+
     def test_double_hyphen_between_words(self):
         for text in ('Fast--and cheap', 'Fast-- and cheap'):
             with self.subTest(text=text):
@@ -186,8 +192,12 @@ class LimitTest(unittest.TestCase):
         self.assertEqual(gen('mail me at a@b.cz', 'instagram'), [])
 
     def test_instagram_label_does_not_shorten_the_caption(self):
-        self.assertEqual(checks(gen('Caption: first line\n' + 'x' * 2300, 'instagram')),
-                         [('FAIL', 'length (caption)')])
+        f = gen('Caption: first line\n' + 'x' * 2300, 'instagram')
+        self.assertEqual(checks(f), [('FAIL', 'length (caption)')])
+        self.assertNotIn('\n', f[0].message)
+
+    def test_rsa_comment_lines_are_skipped(self):
+        self.assertEqual(gen('# spring campaign\nH1: ok\n  # note', 'google-rsa'), [])
 
     def test_meta_ads_length_is_unknown(self):
         self.assertEqual(checks(gen('Ad text', 'meta-ads')), [('UNKNOWN', 'length')])

@@ -176,7 +176,8 @@ cat page.html | python textcheck.py --channel generic --lang pl --html -
 - **Fields on `google-rsa`:** `Headline:`, `Description:`, `Path:` (with or without
   a number, `Headline 1:`), or the shorthand `H1:` to `H15:`, `D1:` to `D4:`, `P1:`,
   `P2:`; `Title:` counts as a headline. A number out of that range, or a non-empty
-  line that is not a field, is UNKNOWN, so nothing goes unmeasured.
+  line that is not a field, is UNKNOWN, so nothing goes unmeasured. Lines starting
+  with `#` are comments.
 - **Fields on `ebay`:** `Title:` (or `Headline:`) and `Subtitle:`. Without a label,
   the first non-empty line is the title. Other lines, also `Description: ...`, are
   the listing body and have no limit.
@@ -196,7 +197,7 @@ cat page.html | python textcheck.py --channel generic --lang pl --html -
 
 | Check | Level |
 |---|---|
-| em dash U+2014, horizontal bar U+2015, `--` used as a dash, also `word--word` (not `---`, `<!--`, `-->` or a `--flag` after a space) | FAIL |
+| em dash U+2014, horizontal bar U+2015, `--` used as a dash, also `word--word` (not `---`, `<!--`, `-->`, URLs, inline code, or a `--flag` after a space, `` ` ``, `(`, `"`, `'` or `[`) | FAIL |
 | en dash U+2013, figure dash U+2012 (fine in ranges, a matter of style elsewhere) | WARN, FAIL with `--strict-dashes` |
 | `[...]` that is not Markdown (see above), `{{...}}`, `TODO`, `TBD`, `FIXME`, `XXX`, lorem ipsum | FAIL |
 | two or more spaces inside a line, also after a full stop (indentation is fine) | FAIL |

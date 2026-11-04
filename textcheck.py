@@ -74,6 +74,9 @@ PLACEHOLDERS = [
     ('lorem ipsum', re.compile(r'\blorem ipsum\b', re.I)),
 ]
 DOUBLE_DASH_RE = re.compile(r'(?<![-<!])--(?![->])')  # not ---, <!-- or -->
+# where '--' is not prose: URLs and inline code
+NOT_PROSE_RE = re.compile(r'\b[a-zA-Z][\w+.-]*://\S+|\bwww\.\S+|`[^`\n]*`')
+FLAG_BEFORE = ' \t`("\'['  # --flag after one of these is a command-line option
 DOUBLE_SPACE_RE = re.compile(r'(?<=\S) {2,}(?=\S)')
 HASHTAG_RE = re.compile(r'(?<![\w&])#\w+')
 MENTION_RE = re.compile(r'(?<![\w.])@[\w.]+')
@@ -218,9 +221,10 @@ def check_text(text: str, source: str, channel: str, lang: str, field: str | Non
                                 (EN_DASH, en_level, 'en dash U+2013'), (FIGURE_DASH, en_level, 'figure dash U+2012')):
             for m in re.finditer(ch, line):
                 out.append(Finding(level, 'dash', name, source, n, m.start() + 1))
+        not_prose = [s.span() for s in NOT_PROSE_RE.finditer(line)]
         for m in DOUBLE_DASH_RE.finditer(line):
-            flag = (m.start() == 0 or line[m.start() - 1].isspace()) and line[m.end():m.end() + 1].isalnum()
-            if not flag:  # --flag on the command line is not a dash
+            flag = (m.start() == 0 or line[m.start() - 1] in FLAG_BEFORE) and line[m.end():m.end() + 1].isalnum()
+            if not flag and not any(a <= m.start() < b for a, b in not_prose):
                 out.append(Finding('FAIL', 'dash', "'--' used as a dash", source, n, m.start() + 1))
         for m in BRACKET_RE.finditer(line):
             if not is_markdown_bracket(line, m):
@@ -244,7 +248,7 @@ def check_text(text: str, source: str, channel: str, lang: str, field: str | Non
                 f, val = forced, line.replace(FILL, '').strip()
             elif channel == 'ebay' and i == first:
                 f, val = 'title', line.replace(FILL, '').strip()
-            elif channel == 'google-rsa':
+            elif channel == 'google-rsa' and not line.lstrip(FILL + ' \t').startswith('#'):
                 out.append(Finding('UNKNOWN', 'field', 'line is not a headline, description or path; '
                                    "label it 'H1:', 'D1:', 'P1:' or use --field", source, n))
         if f is not None and not problem:
@@ -283,7 +287,8 @@ def check_text(text: str, source: str, channel: str, lang: str, field: str | Non
             lim, src = limits[f]
             ln = display_len(val, channel)
             if ln > lim:
-                shown = val if len(val) <= 120 else val[:117] + '...'
+                shown = ' '.join(val.split())
+                shown = shown if len(shown) <= 120 else shown[:117] + '...'
                 out.append(Finding('FAIL', f'length ({f})', f'{ln} > {lim} (source: {src}): {shown}', source, n))
         if not checked:
             need = ', '.join(sorted(limits))
