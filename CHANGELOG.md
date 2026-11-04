@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.0 (2026-11-04)
+
+A second, mechanical check next to the spelling and grammar gate. `langcheck.py` behaves as in 1.4.0.
+
+### Added
+
+- **`textcheck.py`**: dashes, placeholders, double spaces, quotes and channel character limits, with the result PASS, FAIL or UNKNOWN. Standard library only, read-only, no network.
+  - Em dash, horizontal bar and `--` used as a dash fail; en dash and figure dash warn (`--strict-dashes` makes them fail).
+  - Placeholders: `[...]` outside a Markdown link, `{{...}}`, `TODO`, `TBD`, `FIXME`, `XXX`, lorem ipsum.
+  - Two or more spaces inside a line (in HTML after the tags are removed).
+  - Double quotes for `cs`, `sk`, `de` (low opening, high closing) and `pl` (low opening, right closing); English quotes are not checked.
+  - Channel limits, each from the platform's own documentation: Google Ads responsive search ads (headline 30, description 90, path 15, double-width characters count 2), eBay (title 80, subtitle 55), Instagram (caption 2,200 characters, 30 hashtags, 20 @ tags). Meta ads publish no hard limit we could source, so their length is UNKNOWN.
+  - Exit codes as in `langcheck.py`: 0 PASS, 1 FAIL, 2 bad input, 3 UNKNOWN, and 3 wins over 1.
+- `examples/rsa-cs.txt` with its captured output; a test keeps the capture current.
+
 ## 1.4.0 (2026-10-14)
 
 Nothing that passed before fails now. The Action shows findings on the pull request and runs faster.

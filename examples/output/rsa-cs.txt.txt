@@ -1,0 +1,11 @@
+# Captured 2026-11-04 with textcheck.py 1.5.0
+$ python textcheck.py --channel google-rsa --lang cs examples/rsa-cs.txt
+examples/rsa-cs.txt:2:24: [FAIL placeholder] square brackets: [ČÁSTKA]
+examples/rsa-cs.txt:3: [FAIL length (headline)] 41 > 30 (source: Google Ads Help, About responsive search ads, https://support.google.com/google-ads/answer/7684791): Nová kolekce jarních bot pro celou rodinu
+examples/rsa-cs.txt:4:27: [FAIL dash] '--' used as a dash
+examples/rsa-cs.txt:5:23: [FAIL quotes] straight quote; cs uses U+201E ... U+201C
+examples/rsa-cs.txt:5:58: [FAIL quotes] straight quote; cs uses U+201E ... U+201C
+examples/rsa-cs.txt:7: [FAIL length (path)] 24 > 15 (source: Google Ads Help, About responsive search ads, https://support.google.com/google-ads/answer/7684791): kolekce-pro-celou-rodinu
+6 FAIL, 0 UNKNOWN, 0 WARN, 0 INFO
+FAIL
+(exit code 1)

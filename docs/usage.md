@@ -158,6 +158,50 @@ Action; vendor the pinned 0.1.7 source (MPL 2.0, which allows that with the lice
 notice kept); or switch the Hunspell layer to the `hunspell` binary, which reads the
 same dictionaries.
 
+## textcheck.py
+
+```
+python textcheck.py --channel google-rsa --lang cs ads.txt              # fields labelled H1:, D1:, P1:
+python textcheck.py --channel google-rsa --lang en --field headline headlines.txt   # every line is a headline
+python textcheck.py --channel ebay --lang de listing.txt               # first non-empty line is the title
+python textcheck.py --channel instagram --lang sk --text "Caption #tag"
+cat page.html | python textcheck.py --channel generic --lang pl -
+```
+
+- **Channels:** `generic`, `ebay`, `google-rsa`, `instagram`, `meta-ads`.
+- **Language:** a BCP 47 tag; only the primary language matters here (`de-AT` is
+  `de`). Quotes are checked for `cs`, `sk`, `de` (opening U+201E, closing U+201C)
+  and `pl` (opening U+201E, closing U+201D); `en` is not checked for quotes.
+- **Fields:** a line `Field: text` is that field: `Title`, `Subtitle`, `Headline`,
+  `Description`, `Path`, `Caption`, or the RSA shorthand `H1:` to `H15:`, `D1:` to
+  `D4:`, `P1:`, `P2:`. `--field` makes every non-empty line that field. On `ebay` an
+  unlabelled first line is the title; on `instagram` the whole text is the caption.
+  A field the channel has no sourced limit for is UNKNOWN.
+- **Length** is counted in characters after Unicode NFC normalisation. On
+  `google-rsa` a double-width character (Chinese, Japanese, Korean) counts as 2, as
+  Google Ads counts it.
+- **HTML** files (`.html`, `.htm`): tags are ignored for every check, so markup never
+  creates a double space or a placeholder.
+
+| Check | Level |
+|---|---|
+| em dash U+2014, horizontal bar U+2015, `--` used as a dash (not `--flag`, `<!--`, `-->`) | FAIL |
+| en dash U+2013, figure dash U+2012 (fine in ranges, a matter of style elsewhere) | WARN, FAIL with `--strict-dashes` |
+| `[...]` not followed by `(`, `[` or `:` (so Markdown links pass), `{{...}}`, `TODO`, `TBD`, `FIXME`, `XXX`, lorem ipsum | FAIL |
+| two or more spaces between words (indentation is fine) | FAIL |
+| straight quote, or a quote that is not the language's style | FAIL |
+| longer than the channel's sourced limit, too many hashtags or @ tags | FAIL |
+| exclamation mark in an eBay title | WARN |
+| `meta-ads` length, a labelled field without a limit, no field found, empty text | UNKNOWN |
+
+Exit codes: 0 PASS, 1 FAIL, 2 bad input (unsupported language, file not found, not
+UTF-8, nothing given), 3 UNKNOWN. As in `langcheck.py`, 3 wins over 1 and the
+findings are still listed. WARN never changes the result. `--json` gives the same as
+a JSON report.
+
+What it does not do: spelling and grammar (that is `langcheck.py`), tone, truth,
+brand words, phrase lists, non-breaking spaces.
+
 ## CI of this repository
 
 [`tests.yml`](../.github/workflows/tests.yml) runs the unit tests on Linux, macOS and

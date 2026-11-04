@@ -130,6 +130,35 @@ Outputs: `exit-code`, and `report`, the path of the JSON report. A
 [selftest workflow](.github/workflows/selftest.yml) runs the Action on every push
 against a real LanguageTool container and checks the exact exit codes.
 
+## Mechanical check: textcheck.py
+
+A spellchecker does not report a stray em dash, a forgotten `[placeholder]`, two
+spaces, straight quotes in Czech or a headline one character too long for the ad
+platform. [`textcheck.py`](textcheck.py) does, the same way every time. Standard
+library only, no network.
+
+```
+$ python textcheck.py --channel google-rsa --lang cs examples/rsa-cs.txt
+examples/rsa-cs.txt:2:24: [FAIL placeholder] square brackets: [ČÁSTKA]
+examples/rsa-cs.txt:3: [FAIL length (headline)] 41 > 30 (source: Google Ads Help, About responsive search ads, https://support.google.com/google-ads/answer/7684791): Nová kolekce jarních bot pro celou rodinu
+examples/rsa-cs.txt:4:27: [FAIL dash] '--' used as a dash
+examples/rsa-cs.txt:5:23: [FAIL quotes] straight quote; cs uses U+201E ... U+201C
+...
+FAIL
+```
+
+| Channel | Limits checked | Source |
+|---|---|---|
+| `google-rsa` | headline 30, description 90, path 15 | [Google Ads Help](https://support.google.com/google-ads/answer/7684791) |
+| `ebay` | title 80, subtitle 55 | [eBay developer guide](https://developer.ebay.com/api-docs/user-guides/static/trading-user-guide/listing-title.html) |
+| `instagram` | caption 2,200, 30 hashtags, 20 @ tags | [Instagram Graph API](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media) |
+| `meta-ads` | none sourced: length is UNKNOWN | |
+| `generic` | none | |
+
+A limit goes in only with the platform's own documentation as its source; anything
+else stays UNKNOWN (exit 3), never a pass. Fields, labels and every check:
+[`docs/usage.md`](docs/usage.md#textcheckpy).
+
 ## Limits, honestly
 
 - **A wrong word that is also a real word passes.** Slovak `prehlad` instead of
@@ -180,4 +209,4 @@ GPL and others); they are not redistributed here. LanguageTool is LGPL. Korektor
 
 ### Česky
 
-Kontrola pravopisu a gramatiky pro marketingové texty v češtině, slovenštině, polštině, němčině (de-DE, de-AT, de-CH) a angličtině (en-GB, en-US). Spojuje Hunspell (lokálně, slovníky LibreOffice), LanguageTool (vlastní server, gramatika pro sk, pl, de, en) a volitelně Korektor z ÚFAL MFF UK (čeština, pravopis a diakritika v kontextu, veřejné API; modely mají licenci CC BY-NC-SA, proto je ve výchozím stavu vypnutý). Čeština je tu jen pravopis, gramatickou vrstvu nemá. Nic nepřepisuje, jen hlásí, u každého nálezu se souborem, řádkem a sloupcem: exit 1 při nálezu, exit 3 když některá vrstva nemohla zkontrolovat všechno (například neběží LanguageTool), takže může hlídat texty před nahráním reklamy nebo před vydáním webu. Jazyk se zadává jako BCP 47 (`cs`, ne `cz`). Instalace: `python -m pip install -r requirements.txt` a `python fetch_dicts.py`. Na tón, pravdivost a značku se dívá pořád člověk.
+Kontrola pravopisu a gramatiky pro marketingové texty v češtině, slovenštině, polštině, němčině (de-DE, de-AT, de-CH) a angličtině (en-GB, en-US). Spojuje Hunspell (lokálně, slovníky LibreOffice), LanguageTool (vlastní server, gramatika pro sk, pl, de, en) a volitelně Korektor z ÚFAL MFF UK (čeština, pravopis a diakritika v kontextu, veřejné API; modely mají licenci CC BY-NC-SA, proto je ve výchozím stavu vypnutý). Čeština je tu jen pravopis, gramatickou vrstvu nemá. Nic nepřepisuje, jen hlásí, u každého nálezu se souborem, řádkem a sloupcem: exit 1 při nálezu, exit 3 když některá vrstva nemohla zkontrolovat všechno (například neběží LanguageTool), takže může hlídat texty před nahráním reklamy nebo před vydáním webu. Jazyk se zadává jako BCP 47 (`cs`, ne `cz`). Instalace: `python -m pip install -r requirements.txt` a `python fetch_dicts.py`. Druhý nástroj `textcheck.py` mechanicky hlídá pomlčky, zapomenuté placeholdery, dvojité mezery, uvozovky (cs, sk, de, pl) a limity znaků podle kanálu (Google Ads RSA, eBay, Instagram, každý limit podle oficiální dokumentace platformy, jinak UNKNOWN). Na tón, pravdivost a značku se dívá pořád člověk.

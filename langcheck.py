@@ -1,5 +1,7 @@
 """Spelling and grammar check for marketing copy in Czech, Slovak, Polish, German and English.
 
+Dashes, placeholders, quotes and character limits are checked by textcheck.py.
+
 Read-only: it never changes your text. Exit code 1 when anything is found, so it
 can gate a build, a commit or an ad upload.
 
@@ -48,7 +50,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-__version__ = '1.4.0'
+__version__ = '1.5.0'
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KOREKTOR_URL = 'https://lindat.mff.cuni.cz/services/korektor/api/correct'
