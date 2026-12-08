@@ -1,3 +1,5 @@
+<img src=".github/brand/header.png" alt="Acc. No. 006 · Copy Langcheck: Spelling and grammar gate for marketing copy. Fails on a mistake, and when it could not check." width="100%">
+
 # copy-langcheck
 
 [![CI](https://github.com/terezakohutova/copy-langcheck/actions/workflows/tests.yml/badge.svg)](https://github.com/terezakohutova/copy-langcheck/actions/workflows/tests.yml)
@@ -210,3 +212,7 @@ GPL and others); they are not redistributed here. LanguageTool is LGPL. Korektor
 ### Česky
 
 Kontrola pravopisu a gramatiky pro marketingové texty v češtině, slovenštině, polštině, němčině (de-DE, de-AT, de-CH) a angličtině (en-GB, en-US). Spojuje Hunspell (lokálně, slovníky LibreOffice), LanguageTool (vlastní server, gramatika pro sk, pl, de, en) a volitelně Korektor z ÚFAL MFF UK (čeština, pravopis a diakritika v kontextu, veřejné API; modely mají licenci CC BY-NC-SA, proto je ve výchozím stavu vypnutý). Čeština je tu jen pravopis, gramatickou vrstvu nemá. Nic nepřepisuje, jen hlásí, u každého nálezu se souborem, řádkem a sloupcem: exit 1 při nálezu, exit 3 když některá vrstva nemohla zkontrolovat všechno (například neběží LanguageTool), takže může hlídat texty před nahráním reklamy nebo před vydáním webu. Jazyk se zadává jako BCP 47 (`cs`, ne `cz`). Instalace: `python -m pip install -r requirements.txt` a `python fetch_dicts.py`. Druhý nástroj `textcheck.py` mechanicky hlídá pomlčky, zapomenuté placeholdery, dvojité mezery, uvozovky (cs, sk, de, pl) a limity znaků podle kanálu (Google Ads RSA, eBay, Instagram, každý limit podle oficiální dokumentace platformy, jinak UNKNOWN). Na tón, pravdivost a značku se dívá pořád člověk.
+
+---
+
+<sub>Acc. No. 006 in <a href="https://github.com/terezakohutova">Tereza Kohutová's collection</a> of tested tools for marketing work with Claude Code.</sub>
