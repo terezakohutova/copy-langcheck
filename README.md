@@ -1,4 +1,4 @@
-<img src=".github/brand/header.png" alt="Acc. No. 006 · Copy Langcheck: Spelling and grammar gate for marketing copy. Fails on a mistake, and when it could not check." width="100%">
+<img src=".github/brand/header.png" alt="Copy Langcheck: Spelling and grammar gate for marketing copy. Fails on a mistake, and when it could not check." width="100%">
 
 # copy-langcheck
 
@@ -215,4 +215,4 @@ Kontrola pravopisu a gramatiky pro marketingové texty v češtině, slovenštin
 
 ---
 
-<sub>Acc. No. 006 in <a href="https://github.com/terezakohutova">Tereza Kohutová's collection</a> of tested tools for marketing work with Claude Code.</sub>
+<sub>Part of <a href="https://github.com/terezakohutova">Tereza Kohutová's collection</a> of tested tools for marketing work with Claude Code.</sub>
